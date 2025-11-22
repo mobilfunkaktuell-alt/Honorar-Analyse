@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobilfunkaktuell - Tarif-Check</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .step-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .step-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; background: #2563eb; cursor: pointer; margin-top: -10px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 6px; cursor: pointer; background: #e2e8f0; border-radius: 3px; }
+        
+        .loader { border: 3px solid #f3f3f3; border-radius: 50%; border-top: 3px solid #fff; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        input:disabled { background-color: #f3f4f6; cursor: not-allowed; opacity: 0.7; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-2 md:p-4">
+
+    <div class="max-w-2xl w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+        
+        <div class="bg-white p-5 border-b border-slate-100 flex justify-between items-center sticky top-0 z-20">
+            <div>
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">M</div>
+                    <h1 class="text-lg font-bold text-slate-900">Mobilfunk<span class="text-blue-600">aktuell</span></h1>
+                </div>
+                <p class="text-slate-400 text-[10px] mt-1 font-bold uppercase tracking-wider">Unabhängige Honorarberatung</p>
+            </div>
+            <div class="text-right hidden sm:block">
+                <div class="text-xs text-slate-400">Schritt <span id="stepIndicator">1</span> von 5</div>
+            </div>
+        </div>
+
+        <div class="w-full bg-slate-100 h-1.5">
+            <div id="progressBar" class="bg-blue-600 h-1.5 transition-all duration-500" style="width: 20%"></div>
+        </div>
+
+        <div class="p-5 md:p-8">
+            <form id="contact-form">
+
+                <div id="step1" class="step-content active space-y-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Für wen suchen Sie Optimierung?</h2>
+                    <div class="grid grid-cols-1 gap-4">
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="Kundentyp" value="Privatkunde" class="peer sr-only" onchange="nextStepDelayed()">
+                            <div class="p-5 border-2 border-slate-200 rounded-xl hover:border-blue-500 transition-all flex items-center gap-4 peer-checked:border-blue-600 peer-checked:bg-blue-50">
+                                <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 shrink-0"><i class="fas fa-user"></i></div>
+                                <div><h3 class="font-bold text-slate-800">Privatkunde</h3><p class="text-sm text-slate-500">Schluss mit dem Tarifchaos.</p></div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="Kundentyp" value="Selbstständig" class="peer sr-only" onchange="nextStepDelayed()">
+                            <div class="p-5 border-2 border-slate-200 rounded-xl hover:border-purple-500 transition-all flex items-center gap-4 peer-checked:border-purple-600 peer-checked:bg-purple-50">
+                                <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 shrink-0"><i class="fas fa-briefcase"></i></div>
+                                <div><h3 class="font-bold text-slate-800">Selbstständig</h3><p class="text-sm text-slate-500">Business-Konditionen.</p></div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="step2" class="step-content space-y-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Was & Wo?</h2>
+                    
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-700">Was möchten Sie prüfen lassen?</label>
+                        <div class="flex gap-2">
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="Bereich" value="Mobilfunk" class="peer sr-only" checked onchange="toggleAddress(this.value)">
+                                <div class="text-center p-3 border rounded-lg peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-slate-50 transition-all">Mobil</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="Bereich" value="DSL/Internet" class="peer sr-only" onchange="toggleAddress(this.value)">
+                                <div class="text-center p-3 border rounded-lg peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-slate-50 transition-all">DSL</div>
+                            </label>
+                            <label class="flex-1 cursor-pointer">
+                                <input type="radio" name="Bereich" value="Kombi (Mobil+DSL)" class="peer sr-only" onchange="toggleAddress(this.value)">
+                                <div class="text-center p-3 border rounded-lg peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 hover:bg-slate-50 transition-all">Beides</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="addressContainer" class="bg-slate-50 p-4 rounded-lg border border-slate-200 hidden">
+                        <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2"><i class="fas fa-map-marker-alt text-blue-500"></i> Standort für DSL-Check</h3>
+                        <div class="grid grid-cols-3 gap-3 mb-3">
+                            <div class="col-span-2"><input type="text" name="Strasse" id="inputStrasse" placeholder="Straße" class="w-full p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500"></div>
+                            <div><input type="text" name="Hausnummer" id="inputHausnr" placeholder="Nr." class="w-full p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500"></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div><input type="text" name="PLZ" id="inputPLZ" placeholder="PLZ" class="w-full p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500"></div>
+                            <div class="col-span-2"><input type="text" name="Ort" id="inputOrt" placeholder="Ort" class="w-full p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Aktuelle Anbieter</label>
+                            <input type="text" name="anbieter" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="zB Telekom">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Aktuelle Kosten (€)</label>
+                            <input type="number" name="Aktuelle_Kosten" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Wann endet Ihr Vertrag? (ca.)</label>
+                        <input type="date" name="Vertragsende" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-slate-600">
+                    </div>
+                </div>
+
+                <div id="step3" class="step-content space-y-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Ihre Wünsche</h2>
+                    <div>
+                        <label class="text-sm font-bold text-slate-700 mb-2 block">Was ist Ihnen am wichtigsten?</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="Priorität" value="Niedriger Preis" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 rounded-lg text-center hover:bg-slate-50 peer-checked:border-green-500 peer-checked:bg-green-50 peer-checked:text-green-700 transition-all h-full flex flex-col justify-center items-center gap-1">
+                                    <i class="fas fa-piggy-bank text-lg"></i><span class="text-xs font-bold">Preis</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="Priorität" value="Bestes Netz" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 rounded-lg text-center hover:bg-slate-50 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition-all h-full flex flex-col justify-center items-center gap-1">
+                                    <i class="fas fa-signal text-lg"></i><span class="text-xs font-bold">Netz</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="Priorität" value="Viel Daten" class="peer sr-only">
+                                <div class="p-3 border border-slate-200 rounded-lg text-center hover:bg-slate-50 peer-checked:border-purple-500 peer-checked:bg-purple-50 peer-checked:text-purple-700 transition-all h-full flex flex-col justify-center items-center gap-1">
+                                    <i class="fas fa-database text-lg"></i><span class="text-xs font-bold">Daten</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100">
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-bold text-slate-700">Wunsch-Preis pro Monat</label>
+                            <span id="priceValue" class="text-green-600 font-bold">35 €</span>
+                        </div>
+                        <input type="range" name="Wunschpreis" min="15" max="100" step="5" value="35" class="w-full accent-green-600" oninput="updatePriceLabel(this.value)">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1"><span>Günstig</span><span>Mittel</span><span>Premium</span></div>
+                    </div>
+
+                    <div class="pt-2">
+                        <div class="flex justify-between mb-2">
+                            <label class="text-sm font-bold text-slate-700">Benötigtes Datenvolumen</label>
+                            <span id="dataValue" class="text-blue-600 font-bold">10 GB</span>
+                        </div>
+                        <input type="range" name="Datenvolumen" min="1" max="100" value="10" class="w-full accent-blue-600" oninput="updateDataLabel(this.value)">
+                        <div class="flex justify-between text-xs text-slate-400 mt-1"><span>Wenig</span><span>Viel</span><span>Unlimited</span></div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
+                        <label class="flex items-center justify-between p-4 cursor-pointer">
+                            Welche Hardware wird benötigt?
+                            <div class="relative inline-block w-12 h-6 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" name="Hardware_Benötigt" id="hwToggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" onchange="toggleHardwareDetails(this.checked)"/>
+                                <label class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                            </div>
+                            <style>.toggle-checkbox:checked { right: 0; border-color: #2563eb; } .toggle-checkbox:checked + .toggle-label { background-color: #2563eb; }</style>
+                        </label>
+                        <div id="hardwareDetails" class="hidden px-4 pb-4 space-y-3 border-t border-slate-200 pt-3 bg-white">
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 Uppercase">Welche Geräte?</label>
+                                <input type="text" name="Wunschgeräte" placeholder="zB iPhone 15, S24..." class="w-full mt-1 p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 uppercase">Max. Einmalzahlung (€)</label>
+                                <div class="flex gap-3 items-center mt-1">
+                                    <div class="relative flex-1">
+                                        <input type="number" name="Max_Einmalzahlung" id="inputEinmalzahlung" placeholder="zB 150" class="w-full p-2 border border-slate-300 rounded text-sm outline-none focus:border-blue-500">
+                                        <span class="absolute right-3 top-2 text-slate-400 text-xs">€</span>
+                                    </div>
+                                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                                        <input type="checkbox" name="Einmalzahlung_Egal" class="w-4 h-4 text-blue-600 rounded" onchange="togglePaymentInput(this.checked)">
+                                        <span class="text-sm text-slate-600">Egal</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="step4" class="step-content space-y-6">
+                    <h2 class="text-2xl font-bold text-slate-800">Wählen Sie Ihr Paket</h2>
+                    <div class="space-y-4">
+                        
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="Paket" value="Basis (79 EUR)" class="peer sr-only" onchange="toggleEnterpriseInput(false); nextStepDelayed()">
+                            <div class="p-5 border-2 border-slate-200 rounded-xl flex justify-between items-center peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all group hover:border-blue-300">
+                                <div><span class="text-xs font-bold text-blue-600 uppercase">Der Klassiker</span><h3 class="font-bold text-lg text-slate-800">Basis Analyse</h3></div>
+                                <div class="text-right pl-4"><div class="text-xl font-bold text-slate-800">79€</div><div class="text-xs text-slate-500">einmalig</div></div>
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer block">
+                            <input type="radio" name="Paket" value="Familie/Business (149 EUR)" class="peer sr-only" onchange="toggleEnterpriseInput(false); nextStepDelayed()">
+                            <div class="p-5 border-2 border-slate-200 rounded-xl flex justify-between items-center peer-checked:border-purple-600 peer-checked:bg-purple-50 transition-all group hover:border-purple-300">
+                                <div>
+                                    <span id="pkg2-badge" class="text-xs font-bold text-purple-600 uppercase">Beliebt</span>
+                                    <h3 id="pkg2-title" class="font-bold text-lg text-slate-800">Familie</h3>
+                                    <div id="pkg2-desc" class="text-sm text-slate-500 mt-1">Für Haushalte & WGs</div>
+                                </div>
+                                <div class="text-right pl-4"><div class="text-xl font-bold text-slate-800">149€</div><div class="text-xs text-slate-500">einmalig</div></div>
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer block hidden" id="pkg3-container">
+                            <input type="radio" name="Paket" value="Business Enterprise (Auf Anfrage)" class="peer sr-only" onchange="toggleEnterpriseInput(true)">
+                            <div class="p-5 border-2 border-slate-200 rounded-xl flex justify-between items-center peer-checked:border-slate-800 peer-checked:bg-slate-50 transition-all group hover:border-slate-400 bg-white">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-600 uppercase">Großkunden</span>
+                                    <h3 class="font-bold text-lg text-slate-800">Unternehmen</h3>
+                                    <div class="text-sm text-slate-500 mt-1">Ab 6 Tarifen</div>
+                                </div>
+                                <div class="text-right pl-4">
+                                    <div class="text-sm font-bold text-slate-800">Individuelles<br>Angebot</div>
+                                </div>
+                            </div>
+                        </label>
+
+                        <div id="enterpriseInput" class="hidden p-4 bg-slate-50 rounded-xl border border-slate-200 animate-fadeIn">
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Wie viele Tarife benötigen Sie ca.?</label>
+                            <input type="number" name="Anzahl_Tarife_Enterprise" placeholder="zB 20" class="w-full p-2 border border-slate-300 rounded outline-none focus:border-slate-500">
+                        </div>
+
+                    </div>
+                </div>
+
+                <div id="step5" class="step-content space-y-5">
+                    <h2 class="text-2xl font-bold text-slate-800">Abschluss</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" name="Vorname" required placeholder="Vorname" class="w-full p-3 border border-slate-300 rounded-lg outline-none">
+                        <input type="text" name="Nachname" required placeholder="Nachname" class="w-full p-3 border border-slate-300 rounded-lg outline-none">
+                    </div>
+                    <input type="email" name="Email" required placeholder="E-Mail-Adresse" class="w-full p-3 border border-slate-300 rounded-lg outline-none">
+                    <input type="tel" name="Telefon" required placeholder="Telefonnummer" class="w-full p-3 border border-slate-300 rounded-lg outline-none">
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nachricht (Optional)</label>
+                        <textarea name="Nachricht" rows="2" class="w-full p-3 border border-slate-300 rounded-lg outline-none resize-none" placeholder="Ihre Nachricht..."></textarea>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                         <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" required class="mt-1 w-4 h-4 text-blue-600 shrink-0">
+                            <span class="text-xs text-slate-600 leading-relaxed">
+                                Ich habe die <a href="#" class="text-blue-600 underline">Datenschutzerklärung (https://docs.google.com/document/d/10DgUhjT6BnMyN2Q_1WmRHmGrz9FyjQJ9xkFSXW5c5oE/edit?tab=t.0)</a> und die <a href="#" class="text-blue-600 underline">AGB (https://docs.google.com/document/d/10DgUhjT6BnMyN2Q_1WmRHmGrz9FyjQJ9xkFSXW5c5oE/edit?tab=t.0)</a> gelesen und stimme zu.
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" required class="mt-1 w-4 h-4 text-blue-600 shrink-0">
+                            <span class="text-xs text-slate-600 leading-relaxed">
+                                Ich stimme der Kontaktaufnahme zu. Mir ist bewusst, dass dies eine kostenpflichtige Honorarberatung ist (außer bei individueller Anfrage, hier folgt erst ein Angebot).
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="successMessage" class="hidden text-center py-10">
+                    <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4"><i class="fas fa-check text-2xl"></i></div>
+                    <h2 class="text-2xl font-bold text-slate-800">Anfrage gesendet!</h2>
+                    <p class="text-slate-600 mt-2">Vielen Dank. Wir melden uns in Kürze.</p>
+                </div>
+
+                <div id="navButtons" class="mt-6 flex justify-between pt-4 border-t border-slate-100">
+                    <button type="button" id="prevBtn" onclick="changeStep(-1)" class="px-4 py-2 text-slate-400 hover:text-slate-600 font-medium hidden">Zurück</button>
+                    <button type="button" id="nextBtn" onclick="changeStep(1)" class="ml-auto bg-blue-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition-all">Weiter</button>
+                    <button type="submit" id="submitBtn" class="ml-auto bg-green-600 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-green-200 hover:bg-green-700 transition-all hidden flex items-center gap-2">
+                        <span>Anfrage Absenden</span>
+                        <div class="loader"></div>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- EMAILJS-KONFIGURATION ---
+        const YOUR_SERVICE_ID = "service_r8ziads"; 
+        const YOUR_TEMPLATE_ID = "template_k9xy3qb"; 
+        const YOUR_PUBLIC_KEY = "NqK23KJI5-yjtJAqC"; 
+        // ----------------------
+
+        (function() { 
+            if(typeof emailjs !== 'undefined') {
+                emailjs.init(YOUR_PUBLIC_KEY); 
+            }
+        })();
+
+        let currentStep = 1;
+        const totalSteps = 5;
+
+        function toggleAddress(value) {
+            const addr = document.getElementById('addressContainer');
+            if(value === 'Mobilfunk') {
+                addr.classList.add('hidden');
+            } else {
+                addr.classList.remove('hidden');
+            }
+        }
+
+        function toggleHardwareDetails(isChecked) {
+            const details = document.getElementById('hardwareDetails');
+            if(isChecked) {
+                details.classList.remove('hidden');
+            } else {
+                details.classList.add('hidden');
+            }
+        }
+
+        function togglePaymentInput(isChecked) {
+            const input = document.getElementById('inputEinmalzahlung');
+            if(isChecked) { 
+                input.disabled = true; 
+                input.value = ''; 
+                input.placeholder = "Egal"; 
+            } else { 
+                input.disabled = false; 
+                input.placeholder = "zB 150"; 
+            }
+        }
+
+        function toggleEnterpriseInput(show) {
+            const el = document.getElementById('enterpriseInput');
+            if(show) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function updateDataLabel(val) { document.getElementById('dataValue').innerText = val >= 100 ? "Unlimited" : val + " GB"; }
+        function updatePriceLabel(val) { document.getElementById('priceValue').innerText = val + " €"; }
+
+        function nextStepDelayed() { setTimeout(() => { if(currentStep < totalSteps) changeStep(1); }, 300); }
+
+        function updatePackageInfo() {
+            const isBusiness = document.querySelector('input[name="Kundentyp"][value="Selbstständig"]').checked;
+            const title = document.getElementById('pkg2-title');
+            const badge = document.getElementById('pkg2-badge');
+            const desc = document.getElementById('pkg2-desc');
+            const pkg3 = document.getElementById('pkg3-container'); 
+
+            if(isBusiness) {
+                badge.innerText = "Gewerbe";
+                title.innerText = "Kleinunternehmen";
+                desc.innerHTML = 'Für kleine Teams. <span class="text-slate-700 font-bold">Max. 5 Tarife.</span>';
+                pkg3.classList.remove('hidden');
+            } else {
+                badge.innerText = "Beliebt";
+                title.innerText = "Familie";
+                desc.innerHTML = 'Für Haushalte & WGs';
+                pkg3.classList.add('hidden');
+                toggleEnterpriseInput(false);
+            }
+        }
+
+        function changeStep(direction) {
+            if (direction === 1) {
+                if(currentStep === 1 && !document.querySelector('input[name="Kundentyp"]:checked')) { alert("Bitte Zielgruppe wählen."); return; }
+                
+                if(currentStep === 2) {
+                    const bereich = document.querySelector('input[name="Bereich"]:checked').value;
+                    if(bereich !== 'Mobilfunk') {
+                        const str = document.getElementById('inputStrasse').value;
+                        const plz = document.getElementById('inputPLZ').value;
+                        if(!str || !plz) { alert("Adresse fehlt."); return; }
+                    }
+                }
+                if(currentStep === 4 && !document.querySelector('input[name="Paket"]:checked')) { alert("Bitte Paket wählen."); return; }
+            }
+
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            currentStep += direction;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            
+            if(currentStep === 4) updatePackageInfo();
+            
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('progressBar').style.width = `${(currentStep / totalSteps) * 100}%`;
+            document.getElementById('stepIndicator').innerText = currentStep;
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            prevBtn.style.display = currentStep === 1 ? 'none' : 'block';
+            if (currentStep === totalSteps) { nextBtn.style.display = 'none'; submitBtn.style.display = 'flex'; } 
+            else { nextBtn.style.display = 'block'; submitBtn.style.display = 'none'; }
+        }
+
+        document.getElementById('contact-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const loader = btn.querySelector('.loader');
+            const btnText = btn.querySelector('span');
+            btn.disabled = true; btnText.textContent = "Verarbeite..."; loader.style.display = "block";
+
+            // Simulierte Verzögerung, da keine echten Keys hinterlegt sind
+            setTimeout(() => {
+                if(typeof emailjs !== 'undefined' && YOUR_PUBLIC_KEY !== "DEIN_PUBLIC_KEY_HIER") {
+                     emailjs.sendForm(YOUR_SERVICE_ID, YOUR_TEMPLATE_ID, this)
+                    .then(function() {
+                        document.getElementById('step5').style.display = 'none';
+                        document.getElementById('navButtons').style.display = 'none';
+                        document.getElementById('successMessage').classList.remove('hidden');
+                    }, function(error) {
+                        console.log('FEHLGESCHLAGEN...', error);
+                        alert('Fehler beim Senden.');
+                        btn.disabled = false; btnText.textContent = "Anfrage Absenden"; loader.style.display = "none";
+                    });
+                } else {
+                    // Fallback für Vorschau ohne API Key
+                    console.log("Formular abgeschickt (Demo-Modus)");
+                    document.getElementById('step5').style.display = 'none';
+                    document.getElementById('navButtons').style.display = 'none';
+                    document.getElementById('successMessage').classList.remove('hidden');
+                }
+            }, 1500);
+        });
+    </script>
+</body>
+</html>
